@@ -1,3 +1,4 @@
+from collections import deque
 import cv2
 import mediapipe as mp
 import time
@@ -27,6 +28,7 @@ connections = [
 ]
 
 cap = cv2.VideoCapture(0)
+sequence = deque(maxlen=30)
 
 if not cap.isOpened():
     print("웹캠 연결 실패")
@@ -71,10 +73,25 @@ with HandLandmarker.create_from_options(options) as landmarker:
             for hand in result.hand_landmarks:
                 points = []
 
+                landmark_data = []
+
                 for landmark in hand:
                     x = int(landmark.x * width)
                     y = int(landmark.y * height)
+
                     points.append((x, y))
+
+                    landmark_data.extend([
+                        landmark.x,
+                        landmark.y,
+                        landmark.z
+                    ])
+
+                sequence.append(landmark_data)
+
+                if len(sequence) == 30:
+                    print("LSTM 입력 데이터 준비 완료!")
+                    print("데이터 크기:", len(sequence), "x", len(sequence[0]))
 
                 # 관절 사이 선 그리기
                 for start, end in connections:
@@ -92,6 +109,12 @@ with HandLandmarker.create_from_options(options) as landmarker:
                         frame, (x, y), 5,
                         (0, 0, 255), -1
                     )
+
+        else:
+            # 손이 감지되지 않으면 이전 좌표 데이터 초기화
+            if sequence:
+                sequence.clear()
+                print("손 인식 실패! 저장된 좌표 초기화")
 
         cv2.imshow("Hand Tracking", frame)
 
