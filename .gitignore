@@ -7,3 +7,8 @@ __pycache__/
 
 # VS Code 개인 설정
 .vscode/
+
+.venv/
+__pycache__/
+*.pyc
+.env
